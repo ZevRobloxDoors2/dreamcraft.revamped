@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dreamcraft</title>
+    <meta name="description" content="A browser-based 3D voxel block-building game powered by Three.js.">
+    <meta property="og:title" content="Dreamcraft">
+    <meta property="og:description" content="A browser-based 3D voxel block-building game powered by Three.js.">
+    <link rel="stylesheet" href="CSS/style.css">
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+    <div id="underwaterTint" style="display: none;"></div>
+    <div id="damageFlash"></div>
+    <div id="crosshair" style="display: none;">+</div>
+    <div id="debugOverlay" style="display: none;"></div>
+
+    <div id="uiContainer">
+        <!-- Main Menu -->
+        <div id="mainMenu">
+            <div class="title-container">
+                <h1 class="bedrock-title">Dreamcraft</h1>
+                <div class="splash-text">Now with Physics!</div>
+            </div>
+            <div class="bedrock-button-stack">
+                <button id="playMenuButton" class="mc-button">Play</button>
+                <button id="settingsButton" class="mc-button">Settings</button>
+            </div>
+            <div class="menu-footer">WASD Move · Space Jump/Swim · Shift Sneak · E Inventory · Left/Right Click Break/Place</div>
+        </div>
+
+        <!-- World Select -->
+        <div id="worldScreen" style="display: none;">
+            <div class="java-world-box">
+                <h1 class="java-title">Select World</h1>
+                <div class="world-list">
+                    <div class="world-item selected">
+                        <strong>Meadow World</strong><br>
+                        <span id="worldSeedLabel" class="world-meta">Survival Mode</span>
+                    </div>
+                </div>
+                <div class="java-button-row">
+                    <button id="createWorldButton" class="mc-button">Play World</button>
+                    <button id="newSeedButton" class="mc-button">New Seed</button>
+                    <button id="backButton" class="mc-button">Cancel</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings -->
+        <div id="settingsScreen" style="display: none;">
+            <div class="mc-panel settings-panel">
+                <h2 class="panel-title">Settings</h2>
+                <div class="setting-row">
+                    <label for="sensSlider">Mouse Sensitivity</label>
+                    <input id="sensSlider" type="range" min="0.4" max="2.5" step="0.1" value="1.0">
+                    <span id="sensValue">1.0×</span>
+                </div>
+                <div class="setting-row">
+                    <label for="fovSlider">Field of View</label>
+                    <input id="fovSlider" type="range" min="60" max="100" step="1" value="75">
+                    <span id="fovValue">75°</span>
+                </div>
+                <div class="setting-row">
+                    <label for="fogSlider">Render Fog</label>
+                    <input id="fogSlider" type="range" min="0.008" max="0.032" step="0.002" value="0.017">
+                    <span id="fogValue">Normal</span>
+                </div>
+                <div class="setting-row">
+                    <label for="timeSelect">Time of Day</label>
+                    <select id="timeSelect">
+                        <option value="auto" selected>Day/Night Cycle</option>
+                        <option value="day">Day</option>
+                        <option value="sunset">Sunset</option>
+                        <option value="night">Night</option>
+                    </select>
+                </div>
+                <div class="setting-row checkbox-row">
+                    <label for="soundToggle">Sound Effects</label>
+                    <input id="soundToggle" type="checkbox" checked>
+                </div>
+                <button id="settingsBackButton" class="mc-button">Done</button>
+            </div>
+        </div>
+
+        <!-- Pause Menu -->
+        <div id="pauseScreen" style="display: none;">
+            <div class="mc-panel pause-panel">
+                <h2 class="panel-title">Game Paused</h2>
+                <button id="resumeButton" class="mc-button">Back to Game</button>
+                <button id="pauseSettingsButton" class="mc-button">Settings</button>
+                <button id="pauseRegenButton" class="mc-button">Generate New World</button>
+                <button id="quitToMenuButton" class="mc-button">Save &amp; Quit</button>
+            </div>
+        </div>
+
+        <!-- Death / Respawn -->
+        <div id="deathScreen" style="display: none;">
+            <div class="death-box">
+                <h1 class="death-title">You Died!</h1>
+                <button id="respawnButton" class="mc-button">Respawn</button>
+            </div>
+        </div>
+
+        <!-- Inventory & 2x2 Crafting -->
+        <div id="inventoryUI" style="display: none;">
+            <div class="inventory-window">
+                <div class="inv-top-row">
+                    <div class="player-preview-box">
+                        <div class="mini-steve">
+                            <div class="steve-head"></div>
+                            <div class="steve-body"></div>
+                            <div class="steve-legs"></div>
+                        </div>
+                    </div>
+
+                    <div class="crafting-section">
+                        <h3>Crafting</h3>
+                        <div class="crafting-container">
+                            <div id="craftGrid" class="crafting-grid"></div>
+                            <div class="crafting-arrow">➔</div>
+                            <div id="craftResultSlot" class="inv-slot result-slot"></div>
+                        </div>
+                        <div id="recipeList" class="recipe-list"></div>
+                    </div>
+                </div>
+
+                <div class="inv-label">Inventory</div>
+                <div id="inventoryGrid" class="inventory-grid"></div>
+
+                <div class="inv-label hotbar-label">Hotbar</div>
+                <div id="invHotbarGrid" class="inventory-grid hotbar-mirror"></div>
+
+                <div class="inv-actions">
+                    <span class="inv-hint">Left-click move/stack · Right-click split/place 1 · E to close</span>
+                    <button id="closeInventoryButton" class="mc-button small-btn">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="cursorGhost" class="cursor-ghost" style="display: none;"></div>
+
+    <!-- Playing HUD -->
+    <div id="hud" style="display: none;">
+        <div id="itemNameToast"></div>
+        <div id="healthBar"></div>
+        <div id="hotbar"></div>
+    </div>
+
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>

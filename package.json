@@ -1,0 +1,16 @@
+{
+  "name": "dreamcraft",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A browser-based voxel block-building game powered by Three.js.",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --check server.js && node --check js/main.js && node --check js/game.js && node --check js/player.js && node --check js/world.js",
+    "lint": "node --check server.js && node --check js/main.js && node --check js/game.js && node --check js/player.js && node --check js/world.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

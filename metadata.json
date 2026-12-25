@@ -1,0 +1,5 @@
+{
+  "name": "Dreamcraft",
+  "description": "A browser-based 3D voxel block-building game powered by Three.js.",
+  "requestFramePermissions": []
+}
